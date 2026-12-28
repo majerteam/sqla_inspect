@@ -192,6 +192,41 @@ You can globally blacklist some fields to avoid exporting them
     BLACKLISTED_KEYS = ('_acl', 'password')
 
 
+Formatting a column with a writer method
+........................................
+
+To format a column for one export, subclass the exporter and define
+``format_<name>(self, value)``. Use the header's ``name`` in the method
+name, even when the displayed ``label`` is different. Return the value
+you want to write to the cell.
+
+For example, ``format_code`` adds leading zeros to the product code
+and leaves the product name unchanged.
+
+.. doctest::
+
+    >>> from sqla_inspect.csv import CsvExporter
+    >>> class ProductExporter(CsvExporter):
+    ...     headers = (
+    ...         {"name": "code", "label": "Product ID"},
+    ...         {"name": "name", "label": "Product"},
+    ...     )
+    ...
+    ...     def format_code(self, value):
+    ...         return str(value).zfill(5)
+    >>> exporter = ProductExporter()
+    >>> exporter.add_row({"code": 42, "name": "Pencil"})
+    >>> exporter.render().read().splitlines()
+    ['"Product ID";"Product"', '"00042";"Pencil"']
+
+You can also define these methods on subclasses of ``SqlaCsvExporter``,
+``SqlaXlsExporter`` and ``SqlaOdsExporter`` when exporting SQLAlchemy models.
+
+The CSV writer skips missing values and ``None``. The Excel and ODS
+writers pass an empty string for a missing key and pass an explicit
+``None`` through to the method.
+
+
 Per Column
 ..........
 
